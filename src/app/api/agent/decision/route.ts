@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { toolCalculatePrice } from "@/lib/agent-tools";
 import {
+  ensureUserExists,
   getAgentLogById,
   getBookingById,
   getDb,
@@ -89,6 +90,7 @@ export async function POST(req: NextRequest) {
 
     // APPROVE_AND_HOLD -> Eksekusi operasi tulis di backend setelah disetujui manusia!
     releaseExpiredHolds();
+    ensureUserExists(userId, contactName || "Wisatawan ONE TRIV");
     const rec = agentLog.recommendation;
     const trip = getTripById(rec.trip.id);
     const schedule = getScheduleById(rec.schedule.id);

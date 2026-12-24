@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { toolCalculatePrice } from "@/lib/agent-tools";
 import {
+  ensureUserExists,
   getBookingById,
   getDb,
   getScheduleById,
@@ -49,6 +50,7 @@ export async function POST(req: NextRequest) {
       contactPhone,
       notes,
     } = parsed.data;
+    ensureUserExists(userId, contactName);
 
     const trip = getTripById(tripId);
     const schedule = getScheduleById(scheduleId);

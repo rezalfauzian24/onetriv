@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { SEED_PARTNERS, SEED_TRIPS, SEED_USERS } from "./seed-data";
@@ -15,8 +16,31 @@ import {
   User,
 } from "./types";
 
-const DATA_DIR = path.join(process.cwd(), "data");
-const DB_PATH = path.join(DATA_DIR, "onetriv.sqlite");
+function resolveWritableDataDir(): string {
+  // On Vercel / AWS Lambda serverless (/var/task is read-only EROFS), use os.tmpdir() (/tmp)
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    const tmpDir = path.join(os.tmpdir(), "onetriv-data");
+    if (!fs.existsSync(tmpDir)) {
+      fs.mkdirSync(tmpDir, { recursive: true });
+    }
+    return tmpDir;
+  }
+
+  const localDir = path.join(process.cwd(), "data");
+  try {
+    if (!fs.existsSync(localDir)) {
+      fs.mkdirSync(localDir, { recursive: true });
+    }
+    fs.accessSync(localDir, fs.constants.W_OK);
+    return localDir;
+  } catch {
+    const fallbackTmp = path.join(os.tmpdir(), "onetriv-data");
+    if (!fs.existsSync(fallbackTmp)) {
+      fs.mkdirSync(fallbackTmp, { recursive: true });
+    }
+    return fallbackTmp;
+  }
+}
 
 declare global {
   // eslint-disable-next-line no-var
@@ -43,12 +67,15 @@ export function getDb(): DatabaseSync {
     return global.__oneTrivDb;
   }
 
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
+  const dataDir = resolveWritableDataDir();
+  const dbPath = path.join(dataDir, "onetriv.sqlite");
 
-  const db = new DatabaseSync(DB_PATH);
-  db.exec("PRAGMA journal_mode = WAL;");
+  const db = new DatabaseSync(dbPath);
+  try {
+    db.exec("PRAGMA journal_mode = WAL;");
+  } catch {
+    db.exec("PRAGMA journal_mode = MEMORY;");
+  }
   db.exec("PRAGMA foreign_keys = ON;");
 
   initializeSchema(db);
@@ -878,8 +905,20 @@ export function getSchedulesForTrip(tripId: string): Schedule[] {
   return rows.map(mapScheduleRow);
 }
 
+export function ensureUserExists(userId: string, fallbackName = "Wisatawan ONE TRIV") {
+  const db = getDb();
+  const found = db.prepare("SELECT id FROM users WHERE id = ?").get(userId);
+  if (!found) {
+    db.prepare(
+      `INSERT OR IGNORE INTO users (id, name, email, password, role, partner_id, avatar_url, created_at)
+       VALUES (?, ?, ?, 'demo123', 'TRAVELER', NULL, 'TR', ?)`
+    ).run(userId, fallbackName, `${userId}@onetriv.local`, new Date().toISOString());
+  }
+}
+
 export function saveAgentLog(record: AgentLogRecord): AgentLogRecord {
   const db = getDb();
+  ensureUserExists(record.user_id);
   db.prepare(`
     INSERT INTO agent_logs (
       id, user_id, user_goal, parsed_constraints_json, task_plan_json,
