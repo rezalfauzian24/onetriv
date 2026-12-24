@@ -1,0 +1,344 @@
+@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-serif: "Playfair Display", Georgia, Cambria, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+html,
+body {
+  background: radial-gradient(circle at 18% 10%, #faf8f3 0%, #efece3 55%, #e5e0d3 100%);
+  color: #182423;
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(34, 109, 104, 0.25);
+  border-radius: 9999px;
+}
+
+/* ============================================================================
+   3D TACTILE / CLAY-ELEVATION DESIGN SYSTEM
+   ============================================================================ */
+
+.surface-3d {
+  background: linear-gradient(165deg, #fdfcf9 0%, #f4f1e8 100%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 22px 42px -14px rgba(22, 42, 40, 0.16),
+    0 8px 18px -6px rgba(22, 42, 40, 0.08),
+    inset 0 2px 3px rgba(255, 255, 255, 0.98),
+    inset 0 -4px 8px rgba(180, 172, 154, 0.18);
+}
+
+.surface-3d-sub {
+  background: linear-gradient(180deg, #ffffff 0%, #f7f5ee 100%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 10px 22px -8px rgba(22, 42, 40, 0.11),
+    0 3px 7px -2px rgba(22, 42, 40, 0.05),
+    inset 0 2px 2px rgba(255, 255, 255, 1),
+    inset 0 -3px 5px rgba(185, 178, 162, 0.15);
+}
+
+.surface-3d-inset {
+  background: #ebe7dc;
+  box-shadow:
+    inset 0 3px 7px rgba(24, 36, 35, 0.11),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.85);
+}
+
+.teal-3d-card {
+  background: linear-gradient(155deg, #2b837c 0%, #1e6661 52%, #154c48 100%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 24px 44px -12px rgba(20, 72, 68, 0.42),
+    0 10px 20px -6px rgba(20, 72, 68, 0.25),
+    inset 0 2px 4px rgba(255, 255, 255, 0.35),
+    inset 0 -6px 12px rgba(9, 36, 34, 0.45);
+}
+
+.btn-3d-teal {
+  background: linear-gradient(180deg, #2f8b84 0%, #206b66 100%);
+  color: #ffffff;
+  border-top: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow:
+    0 5px 0 #144643,
+    0 12px 22px -4px rgba(20, 70, 67, 0.38),
+    inset 0 1px 2px rgba(255, 255, 255, 0.35);
+  transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.14s ease;
+}
+
+.btn-3d-teal:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    0 7px 0 #144643,
+    0 16px 28px -4px rgba(20, 70, 67, 0.44),
+    inset 0 1px 3px rgba(255, 255, 255, 0.45);
+}
+
+.btn-3d-teal:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 2px 0 #144643,
+    0 6px 12px -2px rgba(20, 70, 67, 0.3),
+    inset 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.btn-3d-cream {
+  background: linear-gradient(180deg, #ffffff 0%, #efeae0 100%);
+  color: #192524;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 4px 0 #d5cebe,
+    0 10px 18px -4px rgba(24, 36, 35, 0.12),
+    inset 0 1px 2px #ffffff;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.btn-3d-cream:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+  box-shadow:
+    0 5.5px 0 #d5cebe,
+    0 14px 22px -4px rgba(24, 36, 35, 0.16),
+    inset 0 1px 2px #ffffff;
+}
+
+.btn-3d-cream:active:not(:disabled) {
+  transform: translateY(2.5px);
+  box-shadow:
+    0 1.5px 0 #d5cebe,
+    0 4px 8px -2px rgba(24, 36, 35, 0.1);
+}
+
+.orb-3d-teal {
+  background: radial-gradient(circle at 32% 25%, #46aba3 0%, #226f6a 55%, #134643 100%);
+  box-shadow:
+    0 14px 28px -4px rgba(19, 70, 67, 0.52),
+    0 5px 0 #113e3b,
+    inset 0 3px 6px rgba(255, 255, 255, 0.48),
+    inset 0 -5px 10px rgba(8, 33, 31, 0.5);
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s ease;
+}
+
+.orb-3d-teal:hover {
+  transform: translateY(-3px) scale(1.04);
+}
+
+.orb-3d-teal:active {
+  transform: translateY(2px) scale(0.98);
+}
+
+.photo-3d {
+  box-shadow:
+    0 16px 30px -10px rgba(15, 32, 30, 0.32),
+    0 4px 10px -2px rgba(15, 32, 30, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.float-3d {
+  animation: floatSlow 4.8s ease-in-out infinite;
+}
+
+/* ============================================================================
+   KEINDAHAN NUSANTARA SCENIC BACKDROP & LIVE 2.5D MASCOT ANIMATIONS
+   ============================================================================ */
+
+.glass-3d-panel {
+  background: linear-gradient(
+    160deg,
+    rgba(253, 252, 248, 0.88) 0%,
+    rgba(244, 241, 232, 0.82) 100%
+  );
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 28px 56px -14px rgba(12, 34, 32, 0.34),
+    0 10px 22px -6px rgba(12, 34, 32, 0.18),
+    inset 0 2px 3px rgba(255, 255, 255, 0.96),
+    inset 0 -4px 8px rgba(175, 168, 150, 0.2);
+}
+
+@keyframes nusantaraPan {
+  0%, 100% {
+    transform: scale(1.04) translate3d(0px, 0px, 0px);
+  }
+  50% {
+    transform: scale(1.08) translate3d(-12px, -6px, 0px);
+  }
+}
+
+.animate-nusantara-bg {
+  animation: nusantaraPan 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Center Hero Mascot: confident breathing + cool sway */
+@keyframes mascotCenterAlive {
+  0%, 100% {
+    transform: translate3d(0%, 0%, 0) rotate(0deg) scale(1);
+  }
+  28% {
+    transform: translate3d(0.4%, -1.8%, 0) rotate(-1.1deg) scale(1.014, 1.018);
+  }
+  62% {
+    transform: translate3d(-0.5%, -0.8%, 0) rotate(1.15deg) scale(1.008, 1.012);
+  }
+}
+
+/* Left Mascot: friendly staggered bob + lean */
+@keyframes mascotLeftAlive {
+  0%, 100% {
+    transform: translate3d(0%, 0%, 0) rotate(0deg) scale(1);
+  }
+  35% {
+    transform: translate3d(-0.8%, -2.1%, 0) rotate(-1.8deg) scale(1.015);
+  }
+  70% {
+    transform: translate3d(0.5%, -0.7%, 0) rotate(1.1deg) scale(1.006);
+  }
+}
+
+/* Right Mascot: playful cheerful bounce + tilt */
+@keyframes mascotRightAlive {
+  0%, 100% {
+    transform: translate3d(0%, 0%, 0) rotate(0deg) scale(1);
+  }
+  24% {
+    transform: translate3d(0.7%, -2.5%, 0) rotate(2.1deg) scale(1.018);
+  }
+  58% {
+    transform: translate3d(-0.4%, -1.0%, 0) rotate(-1.3deg) scale(1.008);
+  }
+}
+
+/* Phinisi Kapal Laut: sailing & gently pitching on ocean waves */
+@keyframes phinisiSail {
+  0%, 100% {
+    transform: translate3d(0%, 0%, 0) rotate(-1.6deg);
+  }
+  25% {
+    transform: translate3d(-14%, -3.5%, 0) rotate(2.2deg);
+  }
+  50% {
+    transform: translate3d(-26%, 1.5%, 0) rotate(-2.0deg);
+  }
+  75% {
+    transform: translate3d(-12%, -2.5%, 0) rotate(1.8deg);
+  }
+}
+
+/* Open Trip Camper Bus: cruising & suspension-bouncing along the cliff road */
+@keyframes tourBusCruise {
+  0%, 100% {
+    transform: translate3d(0%, 0%, 0) rotate(0deg) scale(1);
+  }
+  20% {
+    transform: translate3d(6%, 3%, 0) rotate(1.2deg) scale(1.03);
+  }
+  40% {
+    transform: translate3d(10%, 1.5%, 0) rotate(-0.8deg) scale(1.045);
+  }
+  65% {
+    transform: translate3d(5%, 3.5%, 0) rotate(1.0deg) scale(1.025);
+  }
+  85% {
+    transform: translate3d(2%, -1%, 0) rotate(-0.6deg) scale(1.01);
+  }
+}
+
+/* Camera lens flash glint on Center Mascot */
+@keyframes cameraFlash {
+  0%, 84%, 100% {
+    opacity: 0;
+    transform: scale(0.4) rotate(0deg);
+  }
+  88% {
+    opacity: 0.95;
+    transform: scale(1.35) rotate(25deg);
+  }
+  92% {
+    opacity: 0.15;
+    transform: scale(0.7) rotate(45deg);
+  }
+}
+
+/* Flying tropical seabirds in sky */
+@keyframes birdGlide {
+  0% {
+    transform: translate3d(-20px, 6px, 0) scale(0.9);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.75;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(240px, -24px, 0) scale(1.08);
+    opacity: 0;
+  }
+}
+
+.anim-mascot-center {
+  transform-origin: 50% 96%;
+  animation: mascotCenterAlive 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.anim-mascot-left {
+  transform-origin: 60% 96%;
+  animation: mascotLeftAlive 4.1s ease-in-out infinite;
+  animation-delay: -1.1s;
+  will-change: transform;
+}
+
+.anim-mascot-right {
+  transform-origin: 40% 96%;
+  animation: mascotRightAlive 3.3s ease-in-out infinite;
+  animation-delay: -2.2s;
+  will-change: transform;
+}
+
+.anim-phinisi-boat {
+  transform-origin: 50% 85%;
+  animation: phinisiSail 9.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.anim-tour-bus {
+  transform-origin: 50% 85%;
+  animation: tourBusCruise 6.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.anim-camera-flash {
+  animation: cameraFlash 5.5s ease-in-out infinite;
+}
+
+.anim-bird-glide {
+  animation: birdGlide 14s linear infinite;
+}
