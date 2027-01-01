@@ -368,31 +368,35 @@ export async function runOneTrivAgent(params: {
   let engineMode = "one-triv-autonomous-planner";
   let geminiSummaryNote: string | null = null;
 
-  // Apabila GEMINI_API_KEY tersedia, dukung otomatis key Google AI Studio (AIza...) maupun Vertex AI Express (AQ....)
+  // Apabila GEMINI_API_KEY tersedia, prioritaskan Gemini Developer API (@google/genai Interactions API)
+  // termasuk untuk format key terbaru Google AI Studio berawalan `AQ.`, lalu coba Vertex AI Express bila perlu.
   if (apiKey) {
     try {
-      if (apiKey.startsWith("AQ.")) {
-        const vertexResult = await executeVertexExpressToolCallingLoop({
-          apiKey,
-          goal,
-          constraints,
-          toolCalls,
-        });
-        engineMode = "gemini-helium (Vertex AI Express Function Calling)";
-        geminiSummaryNote = vertexResult.outputText;
-      } else {
-        const geminiResult = await executeGeminiToolCallingLoop({
-          apiKey,
-          goal,
-          constraints,
-          toolCalls,
-        });
-        engineMode = "gemini-helium (@google/genai Interactions API)";
-        geminiSummaryNote = geminiResult.outputText;
-      }
+      const geminiResult = await executeGeminiToolCallingLoop({
+        apiKey,
+        goal,
+        constraints,
+        toolCalls,
+      });
+      engineMode = "gemini-helium (@google/genai Interactions API)";
+      geminiSummaryNote = geminiResult.outputText;
     } catch {
-      // Apabila API belum di-enable di GCP atau jaringan dibatasi, lanjutkan dengan eksekusi deterministik
-      engineMode = "one-triv-autonomous-planner (fallback)";
+      if (apiKey.startsWith("AQ.")) {
+        try {
+          const vertexResult = await executeVertexExpressToolCallingLoop({
+            apiKey,
+            goal,
+            constraints,
+            toolCalls,
+          });
+          engineMode = "gemini-helium (Vertex AI Express Function Calling)";
+          geminiSummaryNote = vertexResult.outputText;
+        } catch {
+          engineMode = "one-triv-autonomous-planner (fallback)";
+        }
+      } else {
+        engineMode = "one-triv-autonomous-planner (fallback)";
+      }
     }
   }
 
