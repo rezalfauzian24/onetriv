@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { GoogleGenAI, Interactions } from "@google/genai";
+import { Content, FunctionDeclaration, GoogleGenAI, Interactions, Part } from "@google/genai";
 import {
   GEMINI_READONLY_TOOLS,
   toolCalculatePrice,
@@ -368,19 +368,30 @@ export async function runOneTrivAgent(params: {
   let engineMode = "one-triv-autonomous-planner";
   let geminiSummaryNote: string | null = null;
 
-  // Apabila GEMINI_API_KEY tersedia, jalankan Gemini Interactions API (@google/genai) dengan model gemini-helium
+  // Apabila GEMINI_API_KEY tersedia, dukung otomatis key Google AI Studio (AIza...) maupun Vertex AI Express (AQ....)
   if (apiKey) {
     try {
-      const geminiResult = await executeGeminiToolCallingLoop({
-        apiKey,
-        goal,
-        constraints,
-        toolCalls,
-      });
-      engineMode = "gemini-helium (@google/genai Interactions API)";
-      geminiSummaryNote = geminiResult.outputText;
+      if (apiKey.startsWith("AQ.")) {
+        const vertexResult = await executeVertexExpressToolCallingLoop({
+          apiKey,
+          goal,
+          constraints,
+          toolCalls,
+        });
+        engineMode = "gemini-helium (Vertex AI Express Function Calling)";
+        geminiSummaryNote = vertexResult.outputText;
+      } else {
+        const geminiResult = await executeGeminiToolCallingLoop({
+          apiKey,
+          goal,
+          constraints,
+          toolCalls,
+        });
+        engineMode = "gemini-helium (@google/genai Interactions API)";
+        geminiSummaryNote = geminiResult.outputText;
+      }
     } catch {
-      // Apabila API key tidak valid atau jaringan dibatasi, lanjutkan dengan eksekusi deterministik
+      // Apabila API belum di-enable di GCP atau jaringan dibatasi, lanjutkan dengan eksekusi deterministik
       engineMode = "one-triv-autonomous-planner (fallback)";
     }
   }
@@ -396,6 +407,181 @@ export async function runOneTrivAgent(params: {
     geminiSummaryNote,
     nowIso,
   });
+}
+
+async function executeSingleReadOnlyTool(
+  toolName: string,
+  args: Record<string, unknown>,
+  constraints: ParsedTripConstraints
+): Promise<{
+  resultObj: unknown;
+  summary: string;
+  status: "SUCCESS" | "WARNING";
+}> {
+  let resultObj: unknown = null;
+  let summary = "";
+  let status: "SUCCESS" | "WARNING" = "SUCCESS";
+
+  if (toolName === "search_trips") {
+    const res = toolSearchTrips({
+      destination: args.destination ? String(args.destination) : undefined,
+      duration_days: args.duration_days ? Number(args.duration_days) : undefined,
+      priority_activity: args.priority_activity
+        ? String(args.priority_activity)
+        : undefined,
+      max_price_per_pax: args.max_price_per_pax
+        ? Number(args.max_price_per_pax)
+        : undefined,
+    });
+    resultObj = res;
+    summary =
+      res.count > 0
+        ? `Ditemukan ${res.count} paket: ${res.trips.map((t) => t.title).join(", ")}.`
+        : "Tidak ditemukan paket dengan filter tersebut.";
+    if (res.count === 0) status = "WARNING";
+  } else if (toolName === "check_availability") {
+    const res = toolCheckAvailability({
+      trip_id: String(args.trip_id),
+      required_pax: Number(args.required_pax || constraints.pax_count || 1),
+      target_start_date: args.target_start_date
+        ? String(args.target_start_date)
+        : undefined,
+      target_end_date: args.target_end_date
+        ? String(args.target_end_date)
+        : undefined,
+    });
+    resultObj = res;
+    summary = res.has_sufficient_quota
+      ? `${res.available_schedules.length} jadwal tersedia (terdekat ${res.available_schedules[0].start_date}, sisa ${res.available_schedules[0].available_quota} kuota).`
+      : `Tidak ada jadwal dengan sisa kuota >= ${res.required_pax} peserta.`;
+    if (!res.has_sufficient_quota) status = "WARNING";
+  } else if (toolName === "get_weather_forecast") {
+    const res = await toolGetWeatherForecast({
+      destination: String(args.destination || "Indonesia"),
+      latitude: Number(args.latitude || -8.5),
+      longitude: Number(args.longitude || 115.5),
+      target_date: String(args.target_date),
+      duration_days: args.duration_days ? Number(args.duration_days) : 3,
+    });
+    resultObj = res;
+    summary = res.summary;
+    if (!res.within_16_days) status = "WARNING";
+  } else if (toolName === "calculate_price") {
+    const res = toolCalculatePrice({
+      trip_id: String(args.trip_id),
+      schedule_id: String(args.schedule_id),
+      pax_count: Number(args.pax_count || constraints.pax_count || 1),
+      budget_limit:
+        args.budget_limit !== undefined
+          ? Number(args.budget_limit)
+          : constraints.max_budget_total,
+    });
+    resultObj = res;
+    summary = `Total ${formatRupiah(res.total_price)} untuk ${res.pax_count} pax (${
+      res.within_budget ? "sesuai anggaran" : "melebihi anggaran"
+    }).`;
+    if (!res.within_budget) status = "WARNING";
+  }
+
+  return { resultObj, summary, status };
+}
+
+/**
+ * Mendukung API Key berawalan `AQ.` (Google Cloud Vertex AI Express Mode)
+ */
+async function executeVertexExpressToolCallingLoop(params: {
+  apiKey: string;
+  goal: string;
+  constraints: ParsedTripConstraints;
+  toolCalls: AgentToolCallRecord[];
+}): Promise<{ outputText: string | null }> {
+  const { apiKey, goal, constraints, toolCalls } = params;
+  const ai = new GoogleGenAI({ vertexai: true, apiKey });
+
+  const todayStr = toISODate(new Date());
+  const systemInstruction = `Kamu adalah Agent Orchestrator ONE TRIV, marketplace open trip 38 Provinsi Indonesia.
+Hari ini tanggal ${todayStr}.
+Aturan ketat:
+1. Kamu HANYA memiliki fungsi baca: search_trips, check_availability, get_weather_forecast, calculate_price.
+2. Panggil fungsi secara berurutan untuk memvalidasi paket, sisa kuota, cuaca <=16 hari, dan total biaya.
+3. Jangan pernah menahan slot atau mengarang paket di luar katalog.`;
+
+  const declarations: FunctionDeclaration[] = GEMINI_READONLY_TOOLS.map((t) => ({
+    name: t.name,
+    description: t.description,
+    parametersJsonSchema: t.parameters,
+  }));
+
+  const contents: Content[] = [
+    {
+      role: "user",
+      parts: [
+        {
+          text: `Tujuan pengguna: "${goal}"\nEkstraksi awal: ${JSON.stringify(constraints)}`,
+        },
+      ],
+    },
+  ];
+
+  let lastText: string | null = null;
+
+  for (let round = 0; round < 5; round++) {
+    const resp = await ai.models.generateContent({
+      model: "gemini-helium",
+      contents,
+      config: {
+        systemInstruction,
+        tools: [{ functionDeclarations: declarations }],
+      },
+    });
+
+    if (resp.text) {
+      lastText = resp.text;
+    }
+
+    const modelContent = resp.candidates?.[0]?.content;
+    if (modelContent) {
+      contents.push(modelContent);
+    }
+
+    const fnCalls = resp.functionCalls || [];
+    if (fnCalls.length === 0) break;
+
+    const responseParts: Part[] = [];
+    for (const fc of fnCalls) {
+      if (!fc.name) continue;
+      const args = (fc.args || {}) as Record<string, unknown>;
+      const t0 = Date.now();
+      const { resultObj, summary, status } = await executeSingleReadOnlyTool(
+        fc.name,
+        args,
+        constraints
+      );
+
+      toolCalls.push({
+        id: `tc-${crypto.randomBytes(3).toString("hex")}`,
+        step_number: toolCalls.length + 1,
+        tool_name: fc.name as AgentToolCallRecord["tool_name"],
+        arguments: args,
+        result_summary: summary,
+        raw_result: resultObj,
+        duration_ms: Math.max(3, Date.now() - t0),
+        status,
+      });
+
+      responseParts.push({
+        functionResponse: {
+          id: fc.id,
+          name: fc.name,
+          response: { result: resultObj },
+        },
+      });
+    }
+
+    contents.push({ role: "user", parts: responseParts });
+  }
+
+  return { outputText: lastText };
 }
 
 async function executeGeminiToolCallingLoop(params: {
