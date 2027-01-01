@@ -49,6 +49,8 @@ declare global {
   var __oneTrivMigratedV2: boolean | undefined;
   // eslint-disable-next-line no-var
   var __oneTrivMigrated38Prov: boolean | undefined;
+  // eslint-disable-next-line no-var
+  var __oneTrivLastScheduleRollDate: string | undefined;
 }
 
 function addDaysISO(base: Date, days: number): string {
@@ -58,6 +60,43 @@ function addDaysISO(base: Date, days: number): string {
   const mm = String(d.getMonth() + 1).padStart(2, "0");
   const dd = String(d.getDate()).padStart(2, "0");
   return `${yyyy}-${mm}-${dd}`;
+}
+
+function ensureUpcomingSchedules(db: DatabaseSync) {
+  const now = new Date();
+  const todayIso = addDaysISO(now, 0);
+  if (global.__oneTrivLastScheduleRollDate === todayIso) {
+    return;
+  }
+
+  const pastRow = db
+    .prepare("SELECT COUNT(*) as cnt FROM schedules WHERE start_date < ?")
+    .get(todayIso) as { cnt: number } | undefined;
+
+  if (pastRow && pastRow.cnt > 0) {
+    db.exec("BEGIN");
+    try {
+      const updateSched = db.prepare(
+        "UPDATE schedules SET start_date = ?, end_date = ? WHERE id = ? AND start_date < ?"
+      );
+      for (const t of SEED_TRIPS) {
+        t.schedule_offsets.forEach((sc, idx) => {
+          const schedId = `sch-${t.id}-${idx + 1}`;
+          const newStart = addDaysISO(now, sc.days_from_now);
+          const newEnd = addDaysISO(
+            now,
+            sc.days_from_now + Math.max(0, t.duration_days - 1)
+          );
+          updateSched.run(newStart, newEnd, schedId, todayIso);
+        });
+      }
+      db.exec("COMMIT");
+    } catch {
+      db.exec("ROLLBACK");
+    }
+  }
+
+  global.__oneTrivLastScheduleRollDate = todayIso;
 }
 
 export function getDb(): DatabaseSync {
@@ -70,6 +109,7 @@ export function getDb(): DatabaseSync {
       syncAllProvinceSeedData(global.__oneTrivDb);
       global.__oneTrivMigrated38Prov = true;
     }
+    ensureUpcomingSchedules(global.__oneTrivDb);
     return global.__oneTrivDb;
   }
 
@@ -88,6 +128,7 @@ export function getDb(): DatabaseSync {
   migrateAuthAndPartnerApproval(db);
   seedIfEmpty(db);
   syncAllProvinceSeedData(db);
+  ensureUpcomingSchedules(db);
 
   global.__oneTrivDb = db;
   global.__oneTrivMigratedV2 = true;

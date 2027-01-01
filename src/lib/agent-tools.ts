@@ -110,9 +110,17 @@ export function toolCheckAvailability(
     };
   }
 
+  const now = new Date();
+  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+    now.getDate()
+  ).padStart(2, "0")}`;
+
   const allSchedules = getSchedulesForTrip(args.trip_id);
   let matching = allSchedules.filter(
-    (s) => s.status === "OPEN" && s.available_quota >= args.required_pax
+    (s) =>
+      s.status === "OPEN" &&
+      s.available_quota >= args.required_pax &&
+      s.start_date >= todayIso
   );
 
   if (args.target_start_date) {
