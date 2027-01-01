@@ -8,6 +8,7 @@ import {
   toolSearchTrips,
 } from "./agent-tools";
 import { getScheduleById, getTripById, listTrips, saveAgentLog } from "./db";
+import { SEED_TRIPS } from "./seed-data";
 import {
   AgentLogRecord,
   AgentRecommendation,
@@ -34,21 +35,69 @@ function toISODate(d: Date): string {
 export function parseNaturalLanguageGoal(goal: string): ParsedTripConstraints {
   const lower = goal.toLowerCase();
 
-  // 1. Destinasi
-  const destinationMap: { keywords: string[]; canonical: string }[] = [
-    { keywords: ["labuan bajo", "bajo", "komodo", "padar", "pink beach"], canonical: "Labuan Bajo" },
-    { keywords: ["nusa penida", "penida", "bali", "uluwatu", "kelingking"], canonical: "Bali" },
-    { keywords: ["raja ampat", "piaynemo", "wayag", "waisai", "papua"], canonical: "Raja Ampat" },
-    { keywords: ["bromo", "ijen", "kawah ijen", "banyuwangi"], canonical: "Bromo & Banyuwangi" },
+  // 1. Destinasi & Seluruh 38 Provinsi Indonesia
+  const aliasMap: { keywords: string[]; canonical: string }[] = [
+    { keywords: ["labuan bajo", "bajo", "komodo", "padar", "pink beach", "ntt", "nusa tenggara timur"], canonical: "Labuan Bajo" },
+    { keywords: ["nusa penida", "penida", "kelingking", "uluwatu"], canonical: "Bali" },
+    { keywords: ["raja ampat", "piaynemo", "wayag", "waisai", "sorong", "papua barat daya"], canonical: "Raja Ampat" },
+    { keywords: ["bromo", "kawah ijen", "ijen", "banyuwangi"], canonical: "Bromo" },
     { keywords: ["karimunjawa", "karimun jawa", "jepara"], canonical: "Karimunjawa" },
-    { keywords: ["derawan", "kakaban", "maratua", "kalimantan"], canonical: "Derawan" },
+    { keywords: ["derawan", "kakaban", "maratua", "berau"], canonical: "Derawan" },
+    { keywords: ["sabang", "pulau weh", "rubiah", "aceh"], canonical: "Aceh" },
+    { keywords: ["danau toba", "toba", "samosir", "medan", "sumut", "sumatera utara"], canonical: "Danau Toba" },
+    { keywords: ["mandeh", "harau", "bukittinggi", "padang", "sumbar", "sumatera barat"], canonical: "Mandeh" },
+    { keywords: ["bintan", "lagoi", "busung", "kepri", "kepulauan riau", "batam"], canonical: "Bintan" },
+    { keywords: ["siak", "pulau rupat", "pekanbaru"], canonical: "Riau" },
+    { keywords: ["kerinci", "gunung tujuh", "kayu aro", "danau kaco", "jambi"], canonical: "Kerinci" },
+    { keywords: ["pagar alam", "dempo", "palembang", "sungai musi", "sumsel", "sumatera selatan"], canonical: "Sumatera Selatan" },
+    { keywords: ["belitung", "pulau lengkuas", "bangka", "babel", "laskar pelangi"], canonical: "Belitung" },
+    { keywords: ["pulau tikus", "marlborough", "bengkulu"], canonical: "Bengkulu" },
+    { keywords: ["pahawang", "kiluan", "lampung"], canonical: "Lampung" },
+    { keywords: ["kepulauan seribu", "pulau seribu", "pulau harapan", "pulau dolphin", "jakarta", "dki"], canonical: "Kepulauan Seribu" },
+    { keywords: ["ujung kulon", "peucang", "banten"], canonical: "Ujung Kulon" },
+    { keywords: ["ciletuh", "geopark ciletuh", "sukabumi", "jabar", "jawa barat"], canonical: "Sukabumi" },
+    { keywords: ["jomblang", "pantai timang", "merapi", "jogja", "yogyakarta", "gunungkidul"], canonical: "Yogyakarta" },
+    { keywords: ["gili trawangan", "sembalun", "rinjani", "mandalika", "lombok", "ntb", "nusa tenggara barat"], canonical: "Lombok" },
+    { keywords: ["lemukutan", "singkawang", "pontianak", "kalbar", "kalimantan barat"], canonical: "Kalimantan Barat" },
+    { keywords: ["tanjung puting", "orangutan", "sekonyer", "klotok", "kalteng", "kalimantan tengah"], canonical: "Tanjung Puting" },
+    { keywords: ["lok baintan", "pasar terapung", "loksado", "banjarmasin", "kalsel", "kalimantan selatan"], canonical: "Kalimantan Selatan" },
+    { keywords: ["tarakan", "tana tidung", "gunung rian", "kaltara", "kalimantan utara"], canonical: "Kalimantan Utara" },
+    { keywords: ["bunaken", "likupang", "manado", "tomohon", "sulut", "sulawesi utara"], canonical: "Bunaken" },
+    { keywords: ["botubarani", "saronde", "pulo cinta", "gorontalo"], canonical: "Gorontalo" },
+    { keywords: ["togean", "mariona", "ampana", "sulteng", "sulawesi tengah"], canonical: "Togean" },
+    { keywords: ["karampuang", "pantai dato", "mamuju", "majene", "sulbar", "sulawesi barat"], canonical: "Sulawesi Barat" },
+    { keywords: ["toraja", "tana toraja", "rammang", "makassar", "sulsel", "sulawesi selatan"], canonical: "Toraja" },
+    { keywords: ["wakatobi", "pulau hoga", "sultra", "sulawesi tenggara"], canonical: "Wakatobi" },
+    { keywords: ["banda neira", "pantai ora", "ambon", "maluku selatan"], canonical: "Banda Neira" },
+    { keywords: ["morotai", "dodola", "ternate", "tidore", "malut", "maluku utara"], canonical: "Morotai" },
+    { keywords: ["arfak", "danau anggi", "manokwari", "mansinam"], canonical: "Papua Barat" },
+    { keywords: ["sentani", "youtefa", "jayapura"], canonical: "Danau Sentani" },
+    { keywords: ["cenderawasih", "nabire", "kwatisore", "papua tengah"], canonical: "Teluk Cenderawasih" },
+    { keywords: ["lembah baliem", "baliem", "wamena", "habema", "papua pegunungan"], canonical: "Lembah Baliem" },
+    { keywords: ["merauke", "wasur", "musamus", "sota", "papua selatan"], canonical: "Merauke" },
   ];
 
   let destination: string | null = null;
-  for (const entry of destinationMap) {
+  for (const entry of aliasMap) {
     if (entry.keywords.some((k) => lower.includes(k))) {
       destination = entry.canonical;
       break;
+    }
+  }
+
+  // Fallback exact province / destination match from all 38 provinces in SEED_TRIPS
+  if (!destination) {
+    const sortedProvs = [...SEED_TRIPS].sort(
+      (a, b) => b.province.length - a.province.length
+    );
+    for (const t of sortedProvs) {
+      if (
+        lower.includes(t.province.toLowerCase()) ||
+        lower.includes(t.destination.toLowerCase())
+      ) {
+        destination = t.province;
+        break;
+      }
     }
   }
 

@@ -79,7 +79,8 @@ export default function OneTrivApp() {
     "Labuan Bajo 3 hari 2 malam untuk 2 orang akhir bulan ini, maks Rp6 juta, snorkeling"
   );
   const [pendingAiPrompt, setPendingAiPrompt] = useState("");
-  const [catalogDestFilter, setCatalogDestFilter] = useState("ALL");
+  const [catalogRegionFilter, setCatalogRegionFilter] = useState("ALL");
+  const [catalogProvinceFilter, setCatalogProvinceFilter] = useState("ALL");
   const [selectedTripModal, setSelectedTripModal] = useState<Trip | null>(null);
   const [paymentModalBooking, setPaymentModalBooking] =
     useState<BookingRecord | null>(null);
@@ -360,21 +361,35 @@ export default function OneTrivApp() {
     if (q.split(/\s+/).length >= 4) {
       handleRunAiGoal(q);
     } else {
-      setCatalogDestFilter("ALL");
+      setCatalogRegionFilter("ALL");
+      setCatalogProvinceFilter("ALL");
       setActiveTab("explore");
     }
   };
 
+  const allProvinces = Array.from(new Set(trips.map((t) => t.province))).sort(
+    (a, b) => a.localeCompare(b, "id-ID")
+  );
+
   const filteredCatalogTrips = trips.filter((t) => {
     if (
-      catalogDestFilter !== "ALL" &&
-      !t.destination.toLowerCase().includes(catalogDestFilter.toLowerCase())
+      catalogRegionFilter !== "ALL" &&
+      !t.island_region
+        .toLowerCase()
+        .includes(catalogRegionFilter.toLowerCase())
+    ) {
+      return false;
+    }
+    if (
+      catalogProvinceFilter !== "ALL" &&
+      t.province.toLowerCase() !== catalogProvinceFilter.toLowerCase() &&
+      !t.destination.toLowerCase().includes(catalogProvinceFilter.toLowerCase())
     ) {
       return false;
     }
     if (topSearchInput.trim() && activeTab === "explore") {
       const q = topSearchInput.toLowerCase();
-      const hay = `${t.title} ${t.destination} ${t.island_region} ${t.activities.join(
+      const hay = `${t.title} ${t.destination} ${t.province} ${t.island_region} ${t.activities.join(
         " "
       )}`.toLowerCase();
       if (!hay.includes(q)) return false;
@@ -698,8 +713,9 @@ export default function OneTrivApp() {
 
                     <IslandMapCard
                       trips={trips}
-                      onSelectDestination={(dest) => {
-                        setCatalogDestFilter(dest);
+                      onSelectDestination={(destOrProv) => {
+                        setCatalogRegionFilter("ALL");
+                        setCatalogProvinceFilter(destOrProv);
                         setActiveTab("explore");
                       }}
                       onAskAiForDestination={(prompt) =>
@@ -782,15 +798,24 @@ export default function OneTrivApp() {
                 {/* POPULAR EXPERIENCES */}
                 <section className="surface-3d rounded-[34px] p-6">
                   <div className="flex items-center justify-between mb-4">
-                    <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink-900">
-                      Popular Experiences
-                    </h2>
+                    <div>
+                      <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink-900">
+                        Popular Experiences
+                      </h2>
+                      <p className="text-xs font-semibold text-teal-700 mt-0.5">
+                        Tersedia paket open trip di seluruh {allProvinces.length} Provinsi Indonesia
+                      </p>
+                    </div>
                     <button
                       type="button"
-                      onClick={() => setActiveTab("explore")}
-                      className="text-xs font-bold text-teal-700 hover:text-teal-900"
+                      onClick={() => {
+                        setCatalogRegionFilter("ALL");
+                        setCatalogProvinceFilter("ALL");
+                        setActiveTab("explore");
+                      }}
+                      className="btn-3d-cream px-4 py-2 rounded-full text-xs font-bold text-teal-800"
                     >
-                      View All
+                      Lihat {allProvinces.length} Provinsi
                     </button>
                   </div>
 
@@ -848,32 +873,62 @@ export default function OneTrivApp() {
               </div>
             ) : activeTab === "explore" ? (
               <div className="space-y-5">
-                <div className="surface-3d rounded-[30px] p-5 flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-serif text-2xl font-bold text-ink-900">
-                    Katalog Open Trip
-                  </h2>
+                <div className="surface-3d rounded-[30px] p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-serif text-2xl font-bold text-ink-900">
+                        Katalog Open Trip 38 Provinsi Indonesia
+                      </h2>
+                      <p className="text-xs font-bold text-teal-700 mt-0.5">
+                        Menampilkan {filteredCatalogTrips.length} paket dari{" "}
+                        {allProvinces.length} provinsi
+                      </p>
+                    </div>
 
+                    {/* Dropdown Pilih Provinsi (38 Provinsi) */}
+                    <select
+                      aria-label="Pilih Provinsi"
+                      value={catalogProvinceFilter}
+                      onChange={(e) => setCatalogProvinceFilter(e.target.value)}
+                      className="px-4 py-2.5 rounded-2xl btn-3d-cream text-xs font-extrabold text-ink-900 outline-none cursor-pointer"
+                    >
+                      <option value="ALL">
+                        Semua Provinsi ({allProvinces.length} Provinsi)
+                      </option>
+                      {allProvinces.map((prov) => (
+                        <option key={prov} value={prov}>
+                          Provinsi {prov}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Filter 7 Gugus Kepulauan Indonesia */}
                   <div className="flex flex-wrap gap-2">
                     {[
-                      "ALL",
-                      "Bali",
-                      "Labuan Bajo",
-                      "Raja Ampat",
-                      "Bromo",
-                      "Karimunjawa",
-                      "Derawan",
-                    ].map((dest) => (
+                      { id: "ALL", label: "Semua Kepulauan" },
+                      { id: "Sumatera", label: "Sumatera (10)" },
+                      { id: "Jawa", label: "Jawa (6)" },
+                      { id: "Bali", label: "Bali & Nusra (3)" },
+                      { id: "Kalimantan", label: "Kalimantan (5)" },
+                      { id: "Sulawesi", label: "Sulawesi (6)" },
+                      { id: "Maluku", label: "Maluku (2)" },
+                      { id: "Papua", label: "Papua (6)" },
+                    ].map((rg) => (
                       <button
-                        key={dest}
+                        key={rg.id}
                         type="button"
-                        onClick={() => setCatalogDestFilter(dest)}
+                        onClick={() => {
+                          setCatalogRegionFilter(rg.id);
+                          setCatalogProvinceFilter("ALL");
+                        }}
                         className={`px-3.5 py-1.5 rounded-full text-xs font-bold ${
-                          catalogDestFilter === dest
+                          catalogRegionFilter === rg.id
                             ? "btn-3d-teal"
                             : "btn-3d-cream"
                         }`}
                       >
-                        {dest === "ALL" ? "Semua" : dest}
+                        {rg.label}
                       </button>
                     ))}
                   </div>
@@ -911,6 +966,9 @@ export default function OneTrivApp() {
                                 }`}
                               />
                             </button>
+                            <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-teal-700/90 backdrop-blur-sm text-[10px] font-extrabold text-white shadow">
+                              {trip.province}
+                            </span>
                             <span className="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-white text-xs font-extrabold text-teal-800 shadow">
                               {trip.duration_days}H{trip.duration_nights}M
                             </span>
@@ -918,7 +976,7 @@ export default function OneTrivApp() {
 
                           <div className="pt-3.5 px-1">
                             <div className="text-[11px] font-bold text-ink-400">
-                              {trip.destination} • ★ {trip.rating}
+                              {trip.destination} • ★ {trip.rating.toFixed(2)}
                             </div>
                             <h3 className="font-serif text-lg font-bold text-ink-900 truncate mt-0.5">
                               {trip.title}

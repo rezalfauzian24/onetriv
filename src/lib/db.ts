@@ -47,6 +47,8 @@ declare global {
   var __oneTrivDb: DatabaseSync | undefined;
   // eslint-disable-next-line no-var
   var __oneTrivMigratedV2: boolean | undefined;
+  // eslint-disable-next-line no-var
+  var __oneTrivMigrated38Prov: boolean | undefined;
 }
 
 function addDaysISO(base: Date, days: number): string {
@@ -63,6 +65,10 @@ export function getDb(): DatabaseSync {
     if (!global.__oneTrivMigratedV2) {
       migrateAuthAndPartnerApproval(global.__oneTrivDb);
       global.__oneTrivMigratedV2 = true;
+    }
+    if (!global.__oneTrivMigrated38Prov) {
+      syncAllProvinceSeedData(global.__oneTrivDb);
+      global.__oneTrivMigrated38Prov = true;
     }
     return global.__oneTrivDb;
   }
@@ -81,9 +87,11 @@ export function getDb(): DatabaseSync {
   initializeSchema(db);
   migrateAuthAndPartnerApproval(db);
   seedIfEmpty(db);
+  syncAllProvinceSeedData(db);
 
   global.__oneTrivDb = db;
   global.__oneTrivMigratedV2 = true;
+  global.__oneTrivMigrated38Prov = true;
   return db;
 }
 
@@ -282,6 +290,112 @@ function migrateAuthAndPartnerApproval(db: DatabaseSync) {
         );
       }
     }
+  }
+}
+
+function syncAllProvinceSeedData(db: DatabaseSync) {
+  const now = new Date();
+  const nowIso = now.toISOString();
+
+  db.exec("BEGIN");
+  try {
+    const upsertPartner = db.prepare(`
+      INSERT OR IGNORE INTO partners (
+        id, name, slug, city, rating, verified, approval_status, contact_whatsapp, description, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    for (const p of SEED_PARTNERS) {
+      upsertPartner.run(
+        p.id,
+        p.name,
+        p.slug,
+        p.city,
+        p.rating,
+        p.verified ? 1 : 0,
+        p.approval_status,
+        p.contact_whatsapp,
+        p.description,
+        nowIso
+      );
+    }
+
+    const checkTrip = db.prepare("SELECT id FROM trips WHERE id = ?");
+    const updateRegion = db.prepare(
+      "UPDATE trips SET island_region = ?, province = ? WHERE id = ?"
+    );
+    const insertTrip = db.prepare(`
+      INSERT INTO trips (
+        id, partner_id, title, slug, destination, island_region, province,
+        duration_days, duration_nights, price_per_pax, service_fee_per_pax,
+        category, activities_json, includes_json, itinerary_json, meeting_point,
+        latitude, longitude, hero_image, gallery_json, rating, review_count,
+        featured, active, description, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    const insertSchedule = db.prepare(`
+      INSERT OR IGNORE INTO schedules (
+        id, trip_id, start_date, end_date, quota_total, quota_booked, quota_held, price_override, status, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, 'OPEN', ?)
+    `);
+
+    for (const t of SEED_TRIPS) {
+      const exists = checkTrip.get(t.id);
+      if (exists) {
+        updateRegion.run(t.island_region, t.province, t.id);
+        continue;
+      }
+
+      insertTrip.run(
+        t.id,
+        t.partner_id,
+        t.title,
+        t.slug,
+        t.destination,
+        t.island_region,
+        t.province,
+        t.duration_days,
+        t.duration_nights,
+        t.price_per_pax,
+        t.service_fee_per_pax,
+        t.category,
+        JSON.stringify(t.activities),
+        JSON.stringify(t.includes),
+        JSON.stringify(t.itinerary),
+        t.meeting_point,
+        t.latitude,
+        t.longitude,
+        t.hero_image,
+        JSON.stringify(t.gallery),
+        t.rating,
+        t.review_count,
+        t.featured ? 1 : 0,
+        t.active ? 1 : 0,
+        t.description,
+        nowIso
+      );
+
+      t.schedule_offsets.forEach((sc, idx) => {
+        const startDate = addDaysISO(now, sc.days_from_now);
+        const endDate = addDaysISO(
+          now,
+          sc.days_from_now + Math.max(0, t.duration_days - 1)
+        );
+        insertSchedule.run(
+          `sch-${t.id}-${idx + 1}`,
+          t.id,
+          startDate,
+          endDate,
+          sc.quota_total,
+          sc.quota_booked,
+          sc.price_override ?? null,
+          nowIso
+        );
+      });
+    }
+
+    db.exec("COMMIT");
+  } catch {
+    db.exec("ROLLBACK");
   }
 }
 

@@ -46,6 +46,14 @@ export function IslandMapCard({
   onAskAiForDestination: (prompt: string) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [regionTab, setRegionTab] = useState("ALL");
+
+  const modalTrips =
+    regionTab === "ALL"
+      ? trips
+      : trips.filter((t) =>
+          t.island_region.toLowerCase().includes(regionTab.toLowerCase())
+        );
 
   return (
     <>
@@ -179,11 +187,16 @@ export function IslandMapCard({
 
       {expanded && (
         <div className="fixed inset-0 z-50 bg-ink-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="surface-3d rounded-[32px] max-w-2xl w-full p-6 max-h-[85vh] overflow-y-auto">
+          <div className="surface-3d rounded-[32px] max-w-3xl w-full p-6 max-h-[86vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-ivory-200">
-              <h3 className="font-serif text-xl font-bold text-ink-900">
-                Peta Destinasi Open Trip
-              </h3>
+              <div>
+                <h3 className="font-serif text-xl font-bold text-ink-900">
+                  Peta Open Trip 38 Provinsi Indonesia
+                </h3>
+                <p className="text-xs font-semibold text-teal-700">
+                  {modalTrips.length} paket ditampilkan
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setExpanded(false)}
@@ -193,8 +206,32 @@ export function IslandMapCard({
               </button>
             </div>
 
+            <div className="flex flex-wrap gap-1.5 mt-3.5">
+              {[
+                { id: "ALL", label: "Semua Kepulauan" },
+                { id: "Sumatera", label: "Sumatera" },
+                { id: "Jawa", label: "Jawa" },
+                { id: "Bali", label: "Bali & Nusra" },
+                { id: "Kalimantan", label: "Kalimantan" },
+                { id: "Sulawesi", label: "Sulawesi" },
+                { id: "Maluku", label: "Maluku" },
+                { id: "Papua", label: "Papua" },
+              ].map((rg) => (
+                <button
+                  key={rg.id}
+                  type="button"
+                  onClick={() => setRegionTab(rg.id)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold ${
+                    regionTab === rg.id ? "btn-3d-teal" : "btn-3d-cream"
+                  }`}
+                >
+                  {rg.label}
+                </button>
+              ))}
+            </div>
+
             <div className="grid sm:grid-cols-2 gap-3 mt-4">
-              {trips.map((t, idx) => (
+              {modalTrips.map((t, idx) => (
                 <div
                   key={t.id}
                   className="surface-3d-sub rounded-2xl p-3 flex gap-3 items-center"
@@ -209,6 +246,9 @@ export function IslandMapCard({
                     className="w-16 h-16 rounded-xl object-cover photo-3d flex-shrink-0"
                   />
                   <div className="min-w-0 flex-1">
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-teal-700 truncate">
+                      {t.province}
+                    </div>
                     <div className="text-xs font-bold text-ink-900 truncate">
                       {t.destination}
                     </div>
@@ -218,12 +258,12 @@ export function IslandMapCard({
                         {formatShortIDR(t.price_per_pax)}
                       </strong>
                     </div>
-                    <div className="flex gap-1.5 mt-2">
+                    <div className="flex gap-1.5 mt-1.5">
                       <button
                         type="button"
                         onClick={() => {
                           setExpanded(false);
-                          onSelectDestination(t.destination);
+                          onSelectDestination(t.province);
                         }}
                         className="text-[10px] font-bold px-2.5 py-1 rounded-full btn-3d-cream"
                       >
@@ -234,7 +274,7 @@ export function IslandMapCard({
                         onClick={() => {
                           setExpanded(false);
                           onAskAiForDestination(
-                            `Carikan open trip ${t.destination} ${t.duration_days} hari ${t.duration_nights} malam untuk 2 orang akhir bulan ini, prioritas ${t.activities[0] || "snorkeling"}`
+                            `Carikan open trip ${t.destination} ${t.province} ${t.duration_days} hari ${t.duration_nights} malam untuk 2 orang akhir bulan ini`
                           );
                         }}
                         className="text-[10px] font-bold px-2.5 py-1 rounded-full btn-3d-teal"

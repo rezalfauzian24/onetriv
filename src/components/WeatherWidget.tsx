@@ -13,11 +13,17 @@ interface DestinationCoords {
 
 const WEATHER_DESTINATIONS: DestinationCoords[] = [
   { name: "Bali", lat: -8.7278, lng: 115.5444 },
-  { name: "Labuan Bajo", lat: -8.4964, lng: 119.8877 },
-  { name: "Raja Ampat", lat: -0.5567, lng: 130.6545 },
-  { name: "Karimunjawa", lat: -5.8414, lng: 110.4375 },
-  { name: "Derawan", lat: 2.2839, lng: 118.2435 },
-  { name: "Bromo", lat: -7.9425, lng: 112.953 },
+  { name: "Labuan Bajo (NTT)", lat: -8.4964, lng: 119.8877 },
+  { name: "Raja Ampat (Papua)", lat: -0.5567, lng: 130.6545 },
+  { name: "Sabang (Aceh)", lat: 5.8897, lng: 95.3164 },
+  { name: "Danau Toba (Sumut)", lat: 2.6114, lng: 98.7966 },
+  { name: "Sukabumi (Jabar)", lat: -7.1774, lng: 106.4628 },
+  { name: "Karimunjawa (Jateng)", lat: -5.8414, lng: 110.4375 },
+  { name: "Bromo (Jatim)", lat: -7.9425, lng: 112.953 },
+  { name: "Derawan (Kaltim)", lat: 2.2839, lng: 118.2435 },
+  { name: "Wakatobi (Sultra)", lat: -5.3186, lng: 123.5861 },
+  { name: "Banda Neira (Maluku)", lat: -4.5244, lng: 129.8975 },
+  { name: "Merauke (Papua Sel.)", lat: -8.4932, lng: 140.4018 },
 ];
 
 /**
@@ -186,7 +192,7 @@ export function WeatherWidget({
           <div className="text-xs text-teal-100/90 mt-1.5">{todayFormatted}</div>
 
           {openMenu && (
-            <div className="absolute right-0 mt-2 w-40 rounded-2xl surface-3d text-ink-900 py-1.5 z-50 text-left">
+            <div className="absolute right-0 mt-2 w-48 max-h-64 overflow-y-auto rounded-2xl surface-3d text-ink-900 py-1.5 z-50 text-left">
               {WEATHER_DESTINATIONS.map((d) => (
                 <button
                   key={d.name}
